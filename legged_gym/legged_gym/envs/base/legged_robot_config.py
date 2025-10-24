@@ -38,7 +38,7 @@ class LeggedRobotCfg(BaseConfig):
         load_student_config = False
         mask_priv_obs = False
     class env:
-        num_envs = 6144
+        num_envs = 512
 
         n_scan = 132
         n_priv = 3+3 +3
@@ -149,7 +149,7 @@ class LeggedRobotCfg(BaseConfig):
         horizontal_scale_camera = 0.1
         vertical_scale = 0.005 # [m]
         border_size = 5 # [m]
-        height = [0.02, 0.06]
+        height = [0.02, 0.06]# [0.00, 0.00]
         simplify_grid = False
         gap_size = [0.02, 0.1]
         stepping_stone_distance = [0.02, 0.08]
@@ -175,7 +175,6 @@ class LeggedRobotCfg(BaseConfig):
         terrain_width = 4
         num_rows= 10 # number of terrain rows (levels)  # spreaded is benifitiall !
         num_cols = 40 # number of terrain cols (types)
-        
         terrain_dict = {"smooth slope": 0., 
                         "rough slope up": 0.0,
                         "rough slope down": 0.0,
@@ -190,19 +189,39 @@ class LeggedRobotCfg(BaseConfig):
                         "platform": 0.,
                         "large stairs up": 0.,
                         "large stairs down": 0.,
-                        "parkour": 1.0,
-                        "parkour_hurdle": 0.,
+                        "parkour": 0.2,
+                        "parkour_hurdle": 0.2,
                         "parkour_flat": 0.,
-                        "parkour_step": 0.,
-                        "parkour_gap": 0.,
-                        "demo": 0.0,}
+                        "parkour_step": 0.2,
+                        "parkour_gap": 0.2, 
+                        "demo": 0.2}
+        # terrain_dict = {"smooth slope": 0., 
+        #                 "rough slope up": 0.0,
+        #                 "rough slope down": 0.0,
+        #                 "rough stairs up": 0., 
+        #                 "rough stairs down": 0., 
+        #                 "discrete": 0., 
+        #                 "stepping stones": 0.0,
+        #                 "gaps": 0., 
+        #                 "smooth flat": 0.6,
+        #                 "pit": 0.0,
+        #                 "wall": 0.0,
+        #                 "platform": 0.,
+        #                 "large stairs up": 0.,
+        #                 "large stairs down": 0.,
+        #                 "parkour": 0.0,
+        #                 "parkour_hurdle": 0.,
+        #                 "parkour_flat": 0.,
+        #                 "parkour_step": 0.4,
+        #                 "parkour_gap": 0.,
+        #                 "demo": 0.0,}
         terrain_proportions = list(terrain_dict.values())
         
         # trimesh only:
         slope_treshold = 1.5# slopes above this threshold will be corrected to vertical surfaces
         origin_zero_z = True
 
-        num_goals = 8
+        num_goals = 16
 
     class commands:
         curriculum = False
@@ -413,7 +432,7 @@ class LeggedRobotCfgPPO(BaseConfig):
         max_iterations = 50000 # number of policy updates
 
         # logging
-        save_interval = 100 # check for potential saves every this many iterations
+        save_interval = 1 # check for potential saves every this many iterations
         experiment_name = 'rough_a1'
         run_name = ''
         # load and resume

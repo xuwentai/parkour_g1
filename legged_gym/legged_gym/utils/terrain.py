@@ -56,6 +56,7 @@ class Terrain:
         self.env_origins = np.zeros((cfg.num_rows, cfg.num_cols, 3))
         self.terrain_type = np.zeros((cfg.num_rows, cfg.num_cols))
         # self.env_slope_vec = np.zeros((cfg.num_rows, cfg.num_cols, 3))
+        print("cfg.num_goals",cfg.num_goals)
         self.goals = np.zeros((cfg.num_rows, cfg.num_cols, cfg.num_goals, 3))
         self.num_goals = cfg.num_goals
 
@@ -181,7 +182,7 @@ class Terrain:
             if choice<self.proportions[3]:
                 idx = 5
                 step_height *= -1
-            terrain_utils.pyramid_stairs_terrain(terrain, step_width=0.31, step_height=step_height, platform_size=3.)
+            terrain_utils.pyramid_stairs_terrain(terrain, step_width=0.31, step_height=step_height, platform_size=2.)
             self.add_roughness(terrain)
         elif choice < self.proportions[5]:
             idx = 6
@@ -243,79 +244,130 @@ class Terrain:
             self.add_roughness(terrain, difficulty=1)
         elif choice < self.proportions[13]:
             idx = 13
-            height = 0.1 + 0.3 * difficulty
-            if choice < self.proportions[12]:
-                idx = 14
-                height *= -1
-            terrain_utils.pyramid_stairs_terrain(terrain, step_width=1., step_height=height, platform_size=3.)
+            # height = 0.1 + 0.3 * difficulty
+            # if choice < self.proportions[12]:
+            #     idx = 14
+            #     height *= -1
+            # terrain_utils.pyramid_stairs_terrain(terrain, step_width=1., step_height=height, platform_size=3.)
+            parkour_step_terrain_stars(
+
+                terrain,
+                num_stones=16, #self.num_goals - 2,
+                step_height=0.14,
+                x_step=7,  # 每阶长度，单位格子
+                half_valid_width=[1.2, 1.2],
+                pad_height=0,
+            )
             self.add_roughness(terrain)
         elif choice < self.proportions[14]:
-            x_range = [-0.1, 0.1+0.3*difficulty]  # offset to stone_len
-            y_range = [0.2, 0.3+0.1*difficulty]
-            stone_len = [0.9 - 0.3*difficulty, 1 - 0.2*difficulty]#2 * round((0.6) / 2.0, 1)
-            incline_height = 0.25*difficulty
-            last_incline_height = incline_height + 0.1 - 0.1*difficulty
-            parkour_terrain(terrain,
-                            num_stones=self.num_goals - 2,
-                            x_range=x_range, 
-                            y_range=y_range,
-                            incline_height=incline_height,
-                            stone_len=stone_len,
-                            stone_width=1.0, 
-                            last_incline_height=last_incline_height,
-                            pad_height=0,
-                            pit_depth=[0.2, 1])
+            # x_range = [-0.1, 0.1+0.3*difficulty]  # offset to stone_len
+            # y_range = [0.2, 0.3+0.1*difficulty]
+            # stone_len = [0.9 - 0.3*difficulty, 1 - 0.2*difficulty]#2 * round((0.6) / 2.0, 1)
+            # incline_height = 0.25*difficulty
+            # last_incline_height = incline_height + 0.1 - 0.1*difficulty
+            # parkour_terrain(terrain,
+            #                 num_stones=16, #self.num_goals - 2,
+            #                 x_range=x_range, 
+            #                 y_range=y_range,
+            #                 incline_height=incline_height,
+            #                 stone_len=stone_len,
+            #                 stone_width=1.0, 
+            #                 last_incline_height=last_incline_height,
+            #                 pad_height=0,
+            #                 pit_depth=[0.2, 1])
             idx = 15
+            parkour_step_terrain_stars(
+
+                terrain,
+                num_stones=16, #self.num_goals - 2,
+                step_height=0.15,
+                x_step=7,  # 每阶长度，单位格子
+                half_valid_width=[1.2, 1.2],
+                pad_height=0,
+            )
             # terrain.height_field_raw[:] = 0
             self.add_roughness(terrain)
         elif choice < self.proportions[15]:
             idx = 16
-            parkour_hurdle_terrain(terrain,
-                                   num_stones=self.num_goals - 2,
-                                   stone_len=0.1+0.3*difficulty,
-                                   hurdle_height_range=[0.1+0.1*difficulty, 0.15+0.25*difficulty],
-                                   pad_height=0,
-                                   x_range=[1.2, 2.2],
-                                   y_range=self.cfg.y_range,
-                                   half_valid_width=[0.4, 0.8],
-                                   )
+            parkour_step_terrain_stars(
+
+                terrain,
+                num_stones=16, #self.num_goals - 2,
+                step_height=0.16,
+                x_step=7,  # 每阶长度，单位格子
+                half_valid_width=[1.2, 1.2],
+                pad_height=0,
+            )
+            # parkour_hurdle_terrain(terrain,
+            #                        num_stones=16, #self.num_goals - 2,
+            #                        stone_len=0.1+0.3*difficulty,
+            #                        hurdle_height_range=[0.1+0.1*difficulty, 0.15+0.25*difficulty],
+            #                        pad_height=0,
+            #                        x_range=[1.2, 2.2],
+            #                        y_range=self.cfg.y_range,
+            #                        half_valid_width=[0.4, 0.8],
+            #                        )
             # terrain.height_field_raw[:] = 0
             self.add_roughness(terrain)
         elif choice < self.proportions[16]:
             idx = 17
-            parkour_hurdle_terrain(terrain,
-                                   num_stones=self.num_goals - 2,
-                                   stone_len=0.1+0.3*difficulty,
-                                   hurdle_height_range=[0.1+0.1*difficulty, 0.15+0.15*difficulty],
-                                   pad_height=0,
-                                   y_range=self.cfg.y_range,
-                                   half_valid_width=[0.45, 1],
-                                   flat=True
-                                   )
+            parkour_step_terrain_stars(
+
+                terrain,
+                num_stones=16, #self.num_goals - 2,
+                step_height=0.17,
+                x_step=7,  # 每阶长度，单位格子
+                half_valid_width=[1.2, 1.2],
+                pad_height=0,
+            )
+            # parkour_hurdle_terrain(terrain,
+            #                        num_stones=16, #self.num_goals - 2,
+            #                        stone_len=0.1+0.3*difficulty,
+            #                        hurdle_height_range=[0.1+0.1*difficulty, 0.15+0.15*difficulty],
+            #                        pad_height=0,
+            #                        y_range=self.cfg.y_range,
+            #                        half_valid_width=[0.45, 1],
+            #                        flat=True
+            #                        )
             self.add_roughness(terrain)
         elif choice < self.proportions[17]:
             idx = 18
-            parkour_step_terrain(terrain,
-                                   num_stones=self.num_goals - 2,
-                                   step_height=0.1 + 0.35*difficulty,
-                                   x_range=[0.3,1.5],
-                                   y_range=self.cfg.y_range,
-                                   half_valid_width=[0.5, 1],
-                                   pad_height=0,
-                                   )
+            parkour_step_terrain_stars(
+
+                terrain,
+                num_stones=16,#self.num_goals - 2,
+                step_height=0.180,
+                x_step=7,  # 每阶长度，单位格子
+                half_valid_width=[1.2, 1.2],
+                pad_height=0,
+            )
+
+            # parkour_step_terrain(terrain,
+            #                        num_stones=16, #self.num_goals - 2,
+            #                        step_height=0.1 + 0.35*difficulty,
+            #                        x_range=[0.3,1.5],
+            #                        y_range=self.cfg.y_range,
+            #                        half_valid_width=[0.5, 1],
+            #                        pad_height=0,
+            #                        )
             self.add_roughness(terrain)
         elif choice < self.proportions[18]:
             idx = 19
-            parkour_gap_terrain(terrain,
-                                num_gaps=self.num_goals - 2,
-                                gap_size=0.1 + 0.7 * difficulty,
-                                gap_depth=[0.2, 1],
-                                pad_height=0,
-                                x_range=[0.8, 1.5],
-                                y_range=self.cfg.y_range,
-                                half_valid_width=[0.6, 1.2],
-                                # flat=True
-                                )
+            parkour_step_terrain_po(terrain,
+                           platform_len=4.0,
+                           slope_len=3.0,
+                           flat_len=2.0,
+                           total_height=0.8)
+            # parkour_gap_terrain(terrain,
+            #                     num_gaps=self.num_goals - 2,
+            #                     gap_size=0.1 + 0.7 * difficulty,
+            #                     gap_depth=[0.2, 1],
+            #                     pad_height=0,
+            #                     x_range=[0.8, 1.5],
+            #                     y_range=self.cfg.y_range,
+            #                     half_valid_width=[0.6, 1.2],
+            #                     # flat=True
+            #                     )
             self.add_roughness(terrain)
         elif choice < self.proportions[19]:
             idx = 20
@@ -349,7 +401,8 @@ class Terrain:
             env_origin_z = np.max(terrain.height_field_raw[x1:x2, y1:y2])*terrain.vertical_scale
         self.env_origins[i, j] = [env_origin_x, env_origin_y, env_origin_z]
         self.terrain_type[i, j] = terrain.idx
-        self.goals[i, j, :, :2] = terrain.goals + [i * self.env_length, j * self.env_width]
+        if hasattr(terrain, "goals"):
+            self.goals[i, j, :, :2] = terrain.goals + [i * self.env_length, j * self.env_width]
         # self.env_slope_vec[i, j] = terrain.slope_vector
 
 def gap_terrain(terrain, gap_size, platform_size=1.):
@@ -631,6 +684,272 @@ def parkour_hurdle_terrain(terrain,
     terrain.height_field_raw[:, -pad_width:] = pad_height
     terrain.height_field_raw[:pad_width, :] = pad_height
     terrain.height_field_raw[-pad_width:, :] = pad_height
+def parkour_step_terrain_stars(terrain,
+                          platform_len=5,
+                          platform_height=0.,
+                          num_stones=16,
+                          num_goals=16,           # ✅ 目标点固定数量
+                          step_height=0.2,
+                          x_step=15,
+                          y_offset=0.0,
+                          half_valid_width=[0.45, 0.5],
+                          pad_width=0.1,
+                          pad_height=0.5,
+                          mid_widen_ratio=2.0):  # ✅ 新参数：中间台阶加宽倍数
+    """
+    生成平滑楼梯：
+    - 台阶数量可增多，但目标点数量固定
+    - 中间台阶宽度可加大（如平台）
+    - 每个阶梯高度严格递增/递减 step_height
+    - X方向连续，Y方向通道固定
+    """
+    goals = np.zeros((num_goals, 2))
+    mid_y = terrain.length // 2  # y方向中线
+
+    # 单位换算
+    step_height_grid = round(step_height / terrain.vertical_scale)
+    half_valid_width = round(np.random.uniform(half_valid_width[0], half_valid_width[1]) / terrain.horizontal_scale)
+    platform_len_grid = round(platform_len / terrain.horizontal_scale)
+
+    # 初始化平台
+    terrain.height_field_raw[:platform_len_grid, :] = round(platform_height / terrain.vertical_scale)
+    dis_x = platform_len_grid
+    goals[0] = [platform_len_grid - 20, mid_y]   # ✅ 起点目标在楼梯前
+
+    if x_step is None:
+        x_step = max(1, (terrain.width - platform_len_grid) // num_stones)
+
+    stair_height = round(platform_height / terrain.vertical_scale)
+
+    # 计算哪些台阶设为目标点
+    step_indices_for_goals = np.linspace(0, num_stones - 1, num_goals - 2, dtype=int)
+    goal_counter = 1
+
+    for i in range(num_stones):
+        # 高度变化
+        if i < num_stones // 2:
+            stair_height += step_height_grid
+        else:
+            stair_height -= step_height_grid
+
+        # ✅ 如果是中间台阶，放大宽度
+        if i == (num_stones // 2)-1:
+            curr_x_step = int(x_step * mid_widen_ratio)
+        else:
+            curr_x_step = x_step
+
+        # 设置当前台阶高度
+        terrain.height_field_raw[dis_x:dis_x + curr_x_step, :] = stair_height
+
+        # Y方向留通道
+        terrain.height_field_raw[dis_x:dis_x + curr_x_step, :mid_y - half_valid_width] = 0
+        terrain.height_field_raw[dis_x:dis_x + curr_x_step, mid_y + half_valid_width:] = 0
+
+        # 仅在部分台阶添加目标
+        if i in step_indices_for_goals and goal_counter < num_goals - 1:
+            goals[goal_counter] = [dis_x + curr_x_step // 2, mid_y]
+            goal_counter += 1
+
+        dis_x += curr_x_step  # ✅ 注意累计位移也变了
+
+    # 终点
+    final_dis_x = min(dis_x, terrain.width - 1)
+    goals[-1] = [final_dis_x + 30, mid_y]
+
+    # 转换为实际坐标
+    terrain.goals = goals * terrain.horizontal_scale
+
+    # 边界填充
+    pad_width_grid = int(pad_width / terrain.horizontal_scale)
+    pad_height_grid = int(pad_height / terrain.vertical_scale)
+    terrain.height_field_raw[:, :pad_width_grid] = pad_height_grid
+    terrain.height_field_raw[:, -pad_width_grid:] = pad_height_grid
+    terrain.height_field_raw[:pad_width_grid, :] = pad_height_grid
+    terrain.height_field_raw[-pad_width_grid:, :] = pad_height_grid
+
+
+# def parkour_step_terrain_stars(terrain,
+#                           platform_len=5,
+#                           platform_height=0.,
+#                           num_stones=8,
+#                           step_height=0.2,
+#                           x_step=15,
+#                           y_offset=0.0,
+#                           half_valid_width=[0.45, 0.5],
+#                           pad_width=0.1,
+#                           pad_height=0.5):
+#     """
+#     生成平滑楼梯：
+#     - 每个阶梯高度严格递增/递减 step_height
+#     - X 方向连续
+#     - Y 方向通道固定
+#     """
+#     goals = np.zeros((num_stones + 2, 2))
+#     mid_y = terrain.length // 2  # y 方向中线
+
+#     # 将尺度转换到格子单位
+#     step_height_grid = round(step_height / terrain.vertical_scale)
+#     half_valid_width = round(np.random.uniform(half_valid_width[0], half_valid_width[1]) / terrain.horizontal_scale)
+#     platform_len_grid = round(platform_len / terrain.horizontal_scale)
+
+#     # 初始化平台
+#     terrain.height_field_raw[:platform_len_grid, :] = round(platform_height / terrain.vertical_scale)
+#     dis_x = platform_len_grid
+#     goals[0] = [platform_len_grid - 1, mid_y]
+
+#     # 如果没有指定每阶长度，平均分配整个宽度
+#     if x_step is None:
+#         x_step = max(1, (terrain.width - platform_len_grid) // num_stones)
+
+#     stair_height = round(platform_height / terrain.vertical_scale)
+
+#     for i in range(num_stones):
+#         # 楼梯高度严格递增前半段，递减后半段
+#         if i < num_stones // 2:
+#             stair_height += step_height_grid
+#         else:
+#             stair_height -= step_height_grid
+
+#         # 设置当前阶梯高度
+#         terrain.height_field_raw[dis_x:dis_x + x_step, :] = stair_height
+
+#         # Y 方向生成可走通道
+#         terrain.height_field_raw[dis_x:dis_x + x_step, :mid_y - half_valid_width] = 0
+#         terrain.height_field_raw[dis_x:dis_x + x_step, mid_y + half_valid_width:] = 0
+
+#         # 设置目标点在每阶中间
+#         goals[i + 1] = [dis_x + x_step // 2, mid_y]
+
+#         dis_x += x_step
+
+#     # 最终目标点
+#     final_dis_x = min(dis_x, terrain.width - 1)
+#     goals[-1] = [final_dis_x, mid_y]
+#     goals[0] = [platform_len_grid - 20, mid_y] #第一个目标点设置在楼梯前，而不是楼梯夹角处
+#     terrain.goals = goals * terrain.horizontal_scale
+
+#     # pad 地形边界
+#     pad_width_grid = int(pad_width / terrain.horizontal_scale)
+#     pad_height_grid = int(pad_height / terrain.vertical_scale)
+#     terrain.height_field_raw[:, :pad_width_grid] = pad_height_grid
+#     terrain.height_field_raw[:, -pad_width_grid:] = pad_height_grid
+#     terrain.height_field_raw[:pad_width_grid, :] = pad_height_grid
+#     terrain.height_field_raw[-pad_width_grid:, :] = pad_height_grid
+def parkour_step_terrain_po(terrain,
+                            platform_len=1.5,   # 起始平台长度（米）
+                            platform_height=0., # 起始平台高度（米）
+                            slope_len=3.0,      # 单坡长度（米）
+                            flat_len=2.0,       # 高平台长度（米）
+                            total_height=0.8,   # 坡顶高度（米）
+                            y_offset=0.0,
+                            half_valid_width=[0.45, 0.5],  # 不再用到墙体，只保留宽度概念
+                            pad_width=0.1,
+                            pad_height=0.2,
+                            goals_num=16):     # 边界保护降低
+    """
+    简化版 parkour 地形：
+    起始平台 → 上坡 → 高台 → 下坡 → 结束
+    - 不再在两侧切墙
+    - 更紧凑
+    - 沿中心线均匀放置 goals_num 个目标点
+    """
+
+    import numpy as np
+
+    dx = terrain.horizontal_scale
+    dy = terrain.vertical_scale
+
+    hfield = terrain.height_field_raw
+    n_rows, n_cols = hfield.shape
+    mid_y = n_cols // 2
+
+    pad_w_g = max(1, int(pad_width / dx))
+    pad_h_g = max(1, int(pad_height / dy))
+
+    platform_len_g = max(1, round(platform_len / dx))
+    slope_len_g    = max(1, round(slope_len / dx))
+    flat_len_g     = max(1, round(flat_len / dx))
+    total_h_g      = max(0, round(total_height / dy))
+
+    # 检查空间是否足够
+    required = platform_len_g + slope_len_g + flat_len_g + slope_len_g
+    available = n_rows - 2 * pad_w_g
+    if required > available:
+        scale = available / float(required)
+        platform_len_g = max(1, int(round(platform_len_g * scale)))
+        slope_len_g    = max(1, int(round(slope_len_g * scale)))
+        flat_len_g     = max(1, int(round(flat_len_g * scale)))
+
+    # 初始化目标点
+    goals = np.zeros((int(goals_num), 2))
+    x = pad_w_g
+    k = goals_num // 2
+
+
+
+    # ---------- 1. 起始平台 ----------
+    end_platform = x + platform_len_g
+    terrain.height_field_raw[x:end_platform, :] = round(platform_height / dy)
+    goals[0] = [x + platform_len_g // 2, mid_y]
+    x = end_platform
+
+    # ---------- 2. 上坡 ----------
+    for i in range(slope_len_g):
+        xi = x + i
+        if xi >= n_rows - pad_w_g:
+            break
+        h = round(platform_height / dy) + int(i * total_h_g / slope_len_g)
+        terrain.height_field_raw[xi, :] = h
+    # 计算上坡段的 k-1 个目标点，均匀分布在坡段上
+    uphill_goals = np.linspace(x, x + slope_len_g, k)
+    for i in range(k-1):  # 上坡部分放置 k-1 个目标点
+        goals[i + 1] = [uphill_goals[i], mid_y]
+    # goals[1] = [x + slope_len_g // 4, mid_y]
+    # goals[2] = [x + slope_len_g // 2, mid_y]
+    # goals[3] = [x + 3 * slope_len_g // 4, mid_y]
+    x += slope_len_g
+
+    # ---------- 3. 高平台 ----------
+    end_flat = x + flat_len_g
+    if x < end_flat:
+        terrain.height_field_raw[x:end_flat, :] = total_h_g
+    goals[k] = [x + flat_len_g // 2, mid_y]
+    x = end_flat
+
+    # ---------- 4. 下坡 ----------
+    for i in range(slope_len_g):
+        xi = x + i
+        if xi >= n_rows - pad_w_g:
+            break
+        h = total_h_g - int((i + 1) * total_h_g / slope_len_g)
+        terrain.height_field_raw[xi, :] = h
+    downhill_goals = np.linspace(x, x + slope_len_g, k)
+    for i in range(k-1):  # 下坡部分放置 k-1 个目标点
+        goals[k + i + 1] = [downhill_goals[i], mid_y]
+
+    x += slope_len_g
+    # # 下坡内部 2 个点
+    # goals[5] = [x + slope_len_g // 3, mid_y]
+    # goals[6] = [x + 2 * slope_len_g // 3, mid_y]
+    # x += slope_len_g
+
+    # ---------- 5. 下坡后平地终点 ----------
+    # 把最后一点空间留给终点平台（至少 1 格）
+    end_platform_len = max(1, int(0.8 / dx))   # 0.8 m 小平台，可调
+    if x + end_platform_len < n_rows - pad_w_g:
+        terrain.height_field_raw[x:x + end_platform_len, :] = round(platform_height / dy)
+        goals[-1] = [x + end_platform_len+10 , mid_y]   # 第 8 个点
+    else:  # 空间不够就贴边放
+        goals[-1] = [n_rows - pad_w_g - 1, mid_y]
+    # ---------- 5. 边界保护 ----------
+    terrain.height_field_raw[:, :pad_w_g] = pad_h_g
+    terrain.height_field_raw[:, -pad_w_g:] = pad_h_g
+    terrain.height_field_raw[:pad_w_g, :] = pad_h_g
+    terrain.height_field_raw[-pad_w_g:, :] = pad_h_g
+
+    # ---------- 6. 目标点换算回米 ----------
+    terrain.goals = goals * dx
+
 
 def parkour_step_terrain(terrain,
                            platform_len=2.5, 

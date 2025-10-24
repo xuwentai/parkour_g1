@@ -87,6 +87,13 @@ class G1Robot(LeggedRobot):
         actions = self.reindex(actions)
 
         actions.to(self.device)
+        # print('size of action_history_buf:', self.action_history_buf.size())
+        # print('size of actions:', actions.size())
+        # a = self.action_history_buf[:, 1:].clone()
+        # b = actions[:, None, :].clone()
+        # print('size of a:', a.size())
+        # print('size of b:', b.size())
+
         self.action_history_buf = torch.cat([self.action_history_buf[:, 1:].clone(), actions[:, None, :].clone()], dim=1)
         if self.cfg.domain_rand.action_delay:
             if self.global_counter % self.cfg.domain_rand.delay_update_global_steps == 0:
@@ -249,10 +256,10 @@ class G1Robot(LeggedRobot):
                 cv2.waitKey(1)
 
     def reindex_feet(self, vec):
-        return vec[:, [0, 1]]
+        return vec# [:, [0, 1]]
 
     def reindex(self, vec):
-        return vec[:, [3, 4, 5, 0, 1, 2, 9, 10, 11, 6, 7, 8]]
+        return vec# [:, [3, 4, 5, 0, 1, 2, 9, 10, 11, 6, 7, 8]]
 
     def check_termination(self):
         """ Check if environments need to be reset
@@ -261,7 +268,7 @@ class G1Robot(LeggedRobot):
         roll_cutoff = torch.abs(self.roll) > 1.5
         pitch_cutoff = torch.abs(self.pitch) > 1.5
         reach_goal_cutoff = self.cur_goal_idx >= self.cfg.terrain.num_goals
-        height_cutoff = self.root_states[:, 2] < -0.25
+        height_cutoff = self.root_states[:, 2] < 0.5
 
         self.time_out_buf = self.episode_length_buf > self.max_episode_length # no terminal reward for time-outs
         self.time_out_buf |= reach_goal_cutoff
@@ -892,6 +899,7 @@ class G1Robot(LeggedRobot):
         # save body names from the asset
         body_names = self.gym.get_asset_rigid_body_names(robot_asset)
         self.dof_names = self.gym.get_asset_dof_names(robot_asset)
+        print("DOF Names:)))))))))))))))))))))", self.dof_names)
         self.num_bodies = len(body_names)
         self.num_dofs = len(self.dof_names)
         feet_names = [s for s in body_names if self.cfg.asset.foot_name in s]
@@ -954,9 +962,9 @@ class G1Robot(LeggedRobot):
 
         self.feet_indices = torch.zeros(len(feet_names), dtype=torch.long, device=self.device, requires_grad=False)
         print("feet_names:",feet_names)
-        print("feet indices:",self.feet_indices)
         for i in range(len(feet_names)):
             self.feet_indices[i] = self.gym.find_actor_rigid_body_handle(self.envs[0], self.actor_handles[0], feet_names[i])
+        print("feet indices:",self.feet_indices)
 
         self.penalised_contact_indices = torch.zeros(len(penalized_contact_names), dtype=torch.long, device=self.device, requires_grad=False)
         for i in range(len(penalized_contact_names)):
@@ -965,7 +973,11 @@ class G1Robot(LeggedRobot):
         self.termination_contact_indices = torch.zeros(len(termination_contact_names), dtype=torch.long, device=self.device, requires_grad=False)
         for i in range(len(termination_contact_names)):
             self.termination_contact_indices[i] = self.gym.find_actor_rigid_body_handle(self.envs[0], self.actor_handles[0], termination_contact_names[i])
-
+        
+        hip_names = ["left_hip_pitch_joint", "left_hip_roll_joint", "left_hip_yaw_joint", "right_hip_pitch_joint", "right_hip_roll_joint", "right_hip_yaw_joint"]
+        self.hip_indices = torch.zeros(len(hip_names), dtype=torch.long, device=self.device, requires_grad=False)
+        for i, name in enumerate(hip_names):
+            self.hip_indices[i] = self.dof_names.index(name)
         # hip_names = ["FR_hip_joint", "FL_hip_joint", "RR_hip_joint", "RL_hip_joint"]
         # self.hip_indices = torch.zeros(len(hip_names), dtype=torch.long, device=self.device, requires_grad=False)
         # for i, name in enumerate(hip_names):
@@ -1211,11 +1223,30 @@ class G1Robot(LeggedRobot):
     def _reward_ang_vel_xy(self):
         return torch.sum(torch.square(self.base_ang_vel[:, :2]), dim=1)
      
-    def _reward_orientation(self):
+    def _reward_orientation(self):#机器人x轴和y轴的投影，防止机器人倾倒
         rew = torch.sum(torch.square(self.projected_gravity[:, :2]), dim=1)
-        rew[self.env_class != 17] = 0.
+        # rew[self.env_class != 17] = 0.
         return rew
-
+    # def _reward_torso_pitch_forward(self):
+    #     """鼓励躯干微微前倾（负 pitch），防止后仰"""
+    #     desired_pitch = -0.15                   # ≈ -8.6°
+    #     pitch_err = self.pitch - desired_pitch   # 负值越小越好
+    #     return torch.exp(-pitch_err**2 / 0.1)    # 高斯形状，-0.15 附近最大
+    def _reward_torso_pitch_forward(self):
+        """鼓励躯干微微前倾（仅在地形 17 生效）"""
+        desired_pitch = -0.12
+        pitch_err = self.pitch - desired_pitch
+        rew = torch.exp(-pitch_err ** 2 / 0.08)
+        
+        # 只在 env_class == 17 的环境生效，其余置 0
+        mask = (self.env_class == 17).float()
+        return rew * mask
+    def _reward_approach_speed(self):
+        """目标在前但速度太小→惩罚"""
+        tgt_forward = self.commands[:, 0] > 0.1
+        speed_forward = self.base_lin_vel[:, 0]
+        too_slow = (speed_forward < 0.2) & tgt_forward
+        return -too_slow.float() * 0.5
     def _reward_dof_acc(self):
         return torch.sum(torch.square((self.last_dof_vel - self.dof_vel) / self.dt), dim=1)
 
@@ -1238,18 +1269,118 @@ class G1Robot(LeggedRobot):
         dof_error = torch.sum(torch.square(self.dof_pos - self.default_dof_pos), dim=1)
         return dof_error
     
-    def _reward_feet_stumble(self):
+    def _reward_feet_stumble(self):#踢墙惩罚
         # Penalize feet hitting vertical surfaces
         rew = torch.any(torch.norm(self.contact_forces[:, self.feet_indices, :2], dim=2) >\
              4 *torch.abs(self.contact_forces[:, self.feet_indices, 2]), dim=1)
         return rew.float()
 
-    def _reward_feet_edge(self):
+    def _reward_feet_edge(self):#踩边缘惩罚
         feet_pos_xy = ((self.rigid_body_states[:, self.feet_indices, :2] + self.terrain.cfg.border_size) / self.cfg.terrain.horizontal_scale).round().long()  # (num_envs, 4, 2)
         feet_pos_xy[..., 0] = torch.clip(feet_pos_xy[..., 0], 0, self.x_edge_mask.shape[0]-1)
         feet_pos_xy[..., 1] = torch.clip(feet_pos_xy[..., 1], 0, self.x_edge_mask.shape[1]-1)
         feet_at_edge = self.x_edge_mask[feet_pos_xy[..., 0], feet_pos_xy[..., 1]]
     
         self.feet_at_edge = self.contact_filt & feet_at_edge
-        rew = (self.terrain_levels > 3) * torch.sum(self.feet_at_edge, dim=-1)
+        rew = (self.terrain_levels > 2) * torch.sum(self.feet_at_edge, dim=-1)
         return rew
+    def  _get_phase(self):
+        cycle_time = self.cfg.rewards.cycle_time
+        phase = self.episode_length_buf * self.dt / cycle_time
+        return phase
+    
+    def _get_gait_phase(self):
+        phase = self._get_phase()
+        sin_pos = torch.sin(2 * torch.pi * phase)
+        stance_mask = torch.zeros((self.num_envs, 2), device=self.device)
+        stance_mask[:, 0] = sin_pos >= 0
+        stance_mask[:, 1] = sin_pos < 0
+        stance_mask[torch.abs(sin_pos) < self.cfg.rewards.double_support_threshold] = 1
+        stance_mask[~self.get_walking_cmd_mask()] = 1
+
+        return stance_mask
+
+    # def _reward_feet_air_time(self):
+    #     contact = self.contact_forces[:, self.feet_indices, 2] > 5.
+    #     stance_mask = self._get_gait_phase()
+    #     self.contact_filt = torch.logical_or(torch.logical_or(contact, stance_mask), self.last_contacts)
+    #     self.last_contacts = contact
+    #     first_contact = (self.feet_air_time > 0.) * self.contact_filt
+    #     self.feet_air_time += self.dt
+    #     air_time = self.feet_air_time.clamp(0, 0.5) * first_contact
+    #     self.feet_air_time *= ~self.contact_filt
+    #     return air_time.sum(dim=1)
+    def _reward_feet_air_time(self):
+        # Reward long steps
+        # Need to filter the contacts because the contact reporting of PhysX is unreliable on meshes
+        contact = self.contact_forces[:, self.feet_indices, 2] > 1.
+        contact_filt = torch.logical_or(contact, self.last_contacts) 
+        self.last_contacts = contact
+        first_contact = (self.feet_air_time > 0.) * contact_filt
+        self.feet_air_time += self.dt
+        rew_airTime = torch.sum((self.feet_air_time - 0.5) * first_contact, dim=1) # reward only on first contact with the ground
+        rew_airTime *= torch.norm(self.commands[:, :2], dim=1) > 0.1 #no reward for zero command
+        self.feet_air_time *= ~contact_filt
+        return rew_airTime
+    ################## Add rewards ##################
+    # def _reward_feet_distance(self):
+    #     foot_pos = self.rigid_body_states[:, self.feet_indices, :2]
+    #     foot_dist = torch.norm(foot_pos[:, 0, :] - foot_pos[:, 1, :], dim=1)
+    #     fd = self.cfg.rewards.min_dist
+    #     max_df = self.cfg.rewards.max_dist
+    #     d_min = torch.clamp(foot_dist - fd, -0.5, 0.)
+    #     d_max = torch.clamp(foot_dist - max_df, 0, 0.5)
+    #     rew = (torch.exp(-torch.abs(d_min) * 100) + torch.exp(-torch.abs(d_max) * 100)) / 2
+
+    #     # 只在非 17 地形生效
+    #     rew[self.env_class == 17] = 0.
+    #     return rew #(torch.exp(-torch.abs(d_min) * 100) + torch.exp(-torch.abs(d_max) * 100)) / 2
+    def _reward_feet_distance(self):
+        foot_pos = self.rigid_body_states[:, self.feet_indices, :2]
+        foot_dist = torch.norm(foot_pos[:, 0] - foot_pos[:, 1], dim=1)
+        fd = self.cfg.rewards.min_dist
+        max_df = self.cfg.rewards.max_dist
+        d_min = torch.clamp(foot_dist - fd, -0.5, 0.)
+        d_max = torch.clamp(foot_dist - max_df, 0, 0.5)
+        rew = (torch.exp(-torch.abs(d_min) * 100) +
+            torch.exp(-torch.abs(d_max) * 100)) / 2
+        rew[self.env_class == 17] = 0.
+        return rew
+
+    def _reward_hip_yaw_offset(self):
+        l_yaw = self.dof_pos[:, 2]   # left_hip_yaw
+        r_yaw = self.dof_pos[:, 8]   # right_hip_yaw
+        yaw_err = l_yaw.abs() + r_yaw.abs()
+        rew = -yaw_err * self.reward_scales["hip_yaw_offset"]
+        rew[self.env_class == 17] = 0.
+        return rew
+    def get_walking_cmd_mask(self, env_ids=None, return_all=False):
+        if env_ids is None:
+            env_ids = torch.arange(self.num_envs, device=self.device)
+        walking_mask0 = torch.abs(self.commands[env_ids, 0]) > self.cfg.commands.lin_vel_clip
+        walking_mask1 = torch.abs(self.commands[env_ids, 1]) > self.cfg.commands.lin_vel_clip
+        walking_mask2 = torch.abs(self.commands[env_ids, 2]) > self.cfg.commands.ang_vel_clip
+        walking_mask = walking_mask0 | walking_mask1 | walking_mask2
+        if return_all:
+            return walking_mask0, walking_mask1, walking_mask2, walking_mask
+        return walking_mask
+    
+    def _reward_feet_contact_forces(self):
+        rew = torch.norm(self.contact_forces[:, self.feet_indices, 2], dim=-1)
+        rew[rew < self.cfg.rewards.max_contact_force] = 0
+        rew[rew > self.cfg.rewards.max_contact_force] -= self.cfg.rewards.max_contact_force
+        rew[~self.get_walking_cmd_mask()] = 0
+        return rew
+    
+    def _reward_dof_pos_limits(self):
+        out_of_limits = -(self.dof_pos - self.dof_pos_limits[:, 0]).clip(max=0.)
+        out_of_limits += (self.dof_pos - self.dof_pos_limits[:, 1]).clip(min=0.)
+        return torch.sum(out_of_limits, dim=1)
+    
+    def _reward_dof_torque_limits(self):
+        out_of_limits = torch.sum((torch.abs(self.torques) / self.torque_limits - self.cfg.rewards.soft_torque_limit).clip(min=0), dim=1)
+        return out_of_limits    
+    
+    def _reward_dof_error_upper(self):
+        dof_error = torch.sum(torch.square(self.dof_pos - self.default_dof_pos)[:, self.cfg.asset.n_lower_body_dofs:], dim=1)
+        return dof_error

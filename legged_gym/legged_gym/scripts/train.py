@@ -40,7 +40,7 @@ import torch
 import wandb
 
 def train(args):
-    args.headless = False
+    # args.headless = False
     log_pth = LEGGED_GYM_ROOT_DIR + "/logs/{}/".format(args.proj_name) + args.exptid
     try:
         os.makedirs(log_pth)
@@ -68,4 +68,14 @@ if __name__ == '__main__':
     # Log configs immediately
     args = get_args()
     train(args)
-#  python train.py --task g1_rough --exptid g1_new --device cuda:0 
+#  python train.py --task g1_rough --exptid g1_new --device cuda:0 --num_envs 512
+#  nohup python train.py --task g1_rough --exptid g1_new_rewards7.4 --device cuda:0 --num_envs 4096 --headless &
+# 7524
+# 目前最成功的：
+# python play.py --task g1_rough --exptid g1_new_rewards7.1 --load_run g1_new_rewards7.1 --checkpoint 7240
+# python play.py --task g1_rough --exptid g1_new_rewards7.2 --load_run g1_new_rewards7.2 --checkpoint 3420
+
+# python play.py --task g1_rough --exptid g1_new_rewards7.3 --load_run g1_new_rewards7.3 --checkpoint 2866
+# python play.py --task g1_rough --exptid g1_new_rewards7.4 --load_run g1_new_rewards7.4 --checkpoint 7024  #有问题
+
+# nohup python train.py --task go1 --exptid go1_2 --device cuda:0 --resume --resumeid go1 --checkpoint 7500 --delay --use_camera &

@@ -17,7 +17,7 @@ wandb/
 
 # Log files
 *.log
-
+*.out
 # Package files
 *.jar
 
